@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#070d1b">
+  <meta name="description" content="Midnight Protocol — לילה אחד. גג אחד. יותר מדי רובוטים. משחק אקשן תלת־ממדי קצר ומאתגר.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Midnight">
+  <title>Midnight Protocol · פרוטוקול חצות</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="assets/rubik-hebrew.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/key-art.jpg" as="image">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="world" aria-label="זירת המשחק בתלת־ממד"></canvas>
+  <div class="screen-grain" aria-hidden="true"></div>
+  <header class="topbar">
+    <a href="https://amitshe.github.io/" class="portal" aria-label="חזרה למגרש המשחקים">מגרש המשחקים <span class="slash">/</span> <b dir="ltr">M/P</b></a>
+    <div class="top-actions">
+      <button id="sound" class="icon-btn" aria-label="הפעלת צליל" aria-pressed="false">צליל כבוי</button>
+      <button id="pause" class="icon-btn" hidden aria-label="השהיית המשחק">השהיה <kbd>Esc</kbd></button>
+    </div>
+  </header>
+
+  <main id="menu" class="menu">
+    <div class="hero">
+      <div class="eyebrow" dir="ltr"><span></span> ONE ROOFTOP. ZERO BACKUP.</div>
+      <h1 dir="ltr">MIDNIGHT<br><span>PROTOCOL</span><i>פרוטוקול חצות</i></h1>
+      <p class="intro">האבטחה עודכנה. עכשיו היא רוצה להרוג אותך.<br>שלוש דקות עד החילוץ. בהצלחה עם זה.</p>
+      <button id="start" class="primary">מתחילים משמרת <span aria-hidden="true">▶</span></button>
+      <div class="best" id="best">שיא אישי: טרם נקבע</div>
+    </div>
+    <div class="briefing" dir="rtl">
+      <span class="eyebrow" dir="ltr">FIELD MANUAL / 03:00</span>
+      <div><b>זזים. שורדים. משתדרגים.</b><p>הירי אוטומטי לאויב הקרוב. אספו את האנרגיה שנשארת ממנו ובחרו שדרוגים.</p></div>
+      <div class="controls-desktop"><kbd>W A S D</kbd><span>תנועה · גם חצים</span><kbd>Space</kbd><span>זינוק שחומק מנזק</span><kbd>E</kbd><span>פעימת הדף</span></div>
+      <div class="controls-touch">גוררים בצד שמאל כדי לנוע. כפתורי זינוק והדף בצד ימין.</div>
+      <p class="warning">ב־02:30 המנהל מגיע. ברור שגם הוא נשאר שעות נוספות.</p>
+    </div>
+    <div class="coordinates" dir="ltr">SECTOR 07 <span>•</span> 23:57 <span>•</span> NO OVERTIME PAY</div>
+  </main>
+
+  <section id="hud" class="hud" hidden aria-label="מצב המשחק">
+    <div class="hud-row">
+      <div class="vitals"><div class="micro">שלמות חליפה <strong id="health-text">100</strong></div><div class="health-track"><div id="health-bar"></div></div></div>
+      <div class="timer-block"><span class="micro" id="phase">חילוץ בעוד</span><strong id="timer" dir="ltr">03:00</strong></div>
+      <div class="score-block"><span class="micro">נטרולים</span><strong id="kills">0</strong><span class="level-label" id="level">דרגה 1</span></div>
+    </div>
+    <div class="xp-track"><div id="xp-bar"></div></div>
+    <div id="boss-hud" hidden><span>המנהל · מודל אופטימיזציה אנושי</span><div><i id="boss-bar"></i></div></div>
+    <div id="toast" role="status"></div>
+    <div id="loadout" class="loadout"></div>
+    <div class="abilities">
+      <button id="dash" class="ability"><span class="ability-icon">ϟ</span><b>זינוק</b><small>רווח</small><i></i></button>
+      <button id="pulse" class="ability"><span class="ability-icon">◎</span><b>הדף</b><small>E</small><i></i></button>
+    </div>
+    <div id="joystick" aria-hidden="true"><div id="stick"></div></div>
+    <div id="touch-hint">גוררים כאן כדי לנוע</div>
+    <div id="damage-flash" aria-hidden="true"></div>
+  </section>
+
+  <section id="overlay" class="overlay" hidden aria-labelledby="overlay-title">
+    <div class="dialog">
+      <div id="overlay-tag" class="eyebrow" dir="ltr"></div>
+      <h2 id="overlay-title"></h2>
+      <p id="overlay-copy"></p>
+      <div id="choices"></div>
+      <div id="result-stats"></div>
+      <button id="resume" class="primary" hidden>ממשיכים במשמרת</button>
+      <button id="restart" class="primary" hidden>עוד משמרת</button>
+      <button id="home" class="text-btn" hidden>חזרה לתדריך</button>
+    </div>
+  </section>
+  <div id="loading"><b dir="ltr">M/P</b><span>מתחבר לרשת העירונית…</span></div>
+  <div id="fatal" hidden><h2>צריך דפדפן עם תמיכה בתלת־ממד</h2><p>נסו לפתוח בגרסה עדכנית של Chrome או Safari.</p><a href="https://amitshe.github.io/">חזרה למגרש המשחקים</a></div>
+  <script type="module" src="game.js"></script>
+</body>
+</html>

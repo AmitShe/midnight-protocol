@@ -1,0 +1,9 @@
+# Original key art
+
+`key-art.jpg` was generated for this game with the built-in OpenAI ImageGen tool and saved in this repository. It is cinematic title art; the playable 3D world is rendered in real time by `world.js`.
+
+Final generation prompt:
+
+> Use case: stylized-concept. Asset type: cinematic key art background for an original adult cyberpunk survival browser game called Midnight Protocol. Create a premium 3D game cinematic poster, wide landscape 1536x1024. Nighttime rain-soaked megacity rooftop, deep midnight navy palette with luminous mint cyan and hot pink neon, dramatic atmospheric volumetric fog, exquisite detailed wet metal with reflections, strong cinematic rim lighting. On the RIGHT TWO THIRDS a lone armored security worker in elegant white grey futuristic armor with a brilliant cyan horizontal visor, black undersuit, compact glowing energy weapon, standing in a dynamic low crouch on an elevated industrial rooftop helipad. Around him in middle distance a menacing crowd of bulky dark robotic security guards with hot pink glowing eyes and cores. Background: tall densely detailed futuristic skyscrapers with cyan/pink windows receding in rain and mist. Camera elevated three quarter perspective with strong depth and human-scale figure, protagonist large enough to read. LEFT THIRD very dark empty navy atmosphere with only subtle distant city silhouettes, intentionally clean negative space for overlaid title. Polished art direction, restrained neon, strong silhouette, realistic materials but slightly stylized sculpted shapes, serious action with dark corporate dystopian humor. No words, no text, no logo, no UI, no watermark. This is title screen key art, not a gameplay screenshot.
+
+The `icon.svg` monogram and its PNG exports are original code-based graphics. Rubik fonts use their included OFL license.
