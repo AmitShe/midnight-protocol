@@ -46,7 +46,7 @@ function finish(win){
   if(record){best={score,kills:run.kills,win};try{localStorage.setItem('midnight-best',JSON.stringify(best));}catch{}}
   const lines=win?'החילוץ הגיע. העיר עדיין דפוקה, אבל לפחות המשמרת נגמרה.':run.time<35?'תזוזה היא ביטוח הבריאות שלכם. השתמשו בזינוק כדי לעבור דרך סכנה ובהדף כשהם קרובים.':run.time<150?'מחלקת משאבי אנוש מגדירה את זה כ״הזדמנות לצמיחה״. עוד ניסיון, ובנייה אחרת של שדרוגים?':'המנהל רשם הערה בתיק. נסו לשמור הדף לרגעים צפופים ולחמוק בין הקליעים.';
   overlay(win?'EXTRACTION COMPLETE':'EMPLOYEE DISCONNECTED',win?'שרדתם את המשמרת.':'המשמרת הסתיימה מוקדם.',lines+(record?' שיא אישי חדש.':''));
-  $('result-stats').innerHTML=`<div><b>${score.toLocaleString('he-IL')}</b><span>נקודות</span></div><div><b>${run.kills}</b><span>נטרולים</span></div><div><b dir="ltr">${formatTime(run.time)}</b><span>זמן הישרדות</span></div>`;
+  $('result-stats').innerHTML=`<div><b>${score.toLocaleString('he-IL')}</b><span>נקודות</span></div><div><b>${run.kills}</b><span>נטרולים</span></div><div><b dir="ltr">${formatTime(Math.floor(run.time))}</b><span>זמן הישרדות</span></div>`;
   $('restart').hidden=false;$('home').hidden=false;$('pause').hidden=true;if(win)sound.fx('win');$('restart').focus();updateBest();
 }
 function formatTime(seconds){const n=Math.max(0,Math.ceil(seconds));return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;}
