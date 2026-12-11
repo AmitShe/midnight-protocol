@@ -15,6 +15,8 @@ export class World {
     this.materials={};this.geos={box:new T.BoxGeometry(1,1,1),sphere:new T.IcosahedronGeometry(1,1),diamond:new T.OctahedronGeometry(1),cylinder:new T.CylinderGeometry(1,1,1,10),ring:new T.TorusGeometry(1,.025,5,48)};
     this.metal=this.mat('#35465d');this.dark=this.mat('#152133');this.white=this.mat('#d4e9ed');this.cyan=this.glow('#64ffe4',2.2);this.pink=this.glow('#ff3f84',2);this.orange=this.glow('#ffb35d',1.5);this.violet=this.glow('#ad7dff',1.8);
     this.makeCity();this.makeArena();this.player=this.makePlayer();this.scene.add(this.player);this.enemyMeshes=new Map();
+    this.player.scale.setScalar(1.12);
+    this.shield=this.ring(0,.12,0,1.12,this.cyan);this.shield.visible=false;
     this.makeParticles();this.makeRain();this.dummy=new T.Object3D();
     this.bulletMesh=this.instances(this.geos.box,this.cyan,300);this.hostileMesh=this.instances(this.geos.sphere,this.pink,450);this.dropMesh=this.instances(this.geos.diamond,this.violet,500);this.healMesh=this.instances(this.geos.diamond,this.glow('#64ff92',2),80);
     this.orbits=[];this.drones=[];this.pulses=[];this.shake=0;this.time=0;
@@ -107,28 +109,32 @@ export class World {
       #include <colorspace_fragment>
       }`});this.postScene.add(new T.Mesh(new T.PlaneGeometry(2,2),this.postMat));
   }
-  resize(){const w=innerWidth,h=innerHeight;this.renderer.setSize(w,h);const a=w/h,half=a<.8?23:18.5;this.camera.left=-half*a;this.camera.right=half*a;this.camera.top=half;this.camera.bottom=-half;this.camera.updateProjectionMatrix();this.target.setSize(Math.round(w*this.renderer.getPixelRatio()),Math.round(h*this.renderer.getPixelRatio()));this.postMat.uniforms.resolution.value.set(this.target.width,this.target.height);}
+  resize(){const w=innerWidth,h=innerHeight;this.renderer.setSize(w,h);const a=w/h,half=a<.8?19:16;this.camera.left=-half*a;this.camera.right=half*a;this.camera.top=half;this.camera.bottom=-half;this.camera.updateProjectionMatrix();this.target.setSize(Math.round(w*this.renderer.getPixelRatio()),Math.round(h*this.renderer.getPixelRatio()));this.postMat.uniforms.resolution.value.set(this.target.width,this.target.height);}
+  project(x,z,y=0){const point=new T.Vector3(x,y,z).project(this.camera);return {x:(point.x+1)*innerWidth/2,y:(1-point.y)*innerHeight/2};}
   event(e){
-    if(e.type==='kill'){this.burst(e.x,e.z,e.type==='tank'?0xffb35d:0xff5185,e.type==='boss'?100:20,e.type==='boss'?2:1);this.shake=Math.max(this.shake,e.type==='boss'?.8:.07);}
+    if(e.type==='kill'){this.burst(e.x,e.z,e.enemyType==='tank'?0xffb35d:0xff5185,e.enemyType==='boss'?100:20,e.enemyType==='boss'?2:1);this.shake=Math.max(this.shake,e.enemyType==='boss'?.8:.07);}
     if(e.type==='hit')this.burst(e.x,e.z,e.color,3,.5);
     if(e.type==='dash')this.burst(e.x,e.z,0x70fbe7,25,.65);
     if(e.type==='damage')this.shake=.48;
     if(e.type==='pulse'){const ring=this.ring(e.x,.3,e.z,1,this.cyan);this.pulses.push({mesh:ring,age:0,max:e.r});this.shake=.35;this.burst(e.x,e.z,0x70fbe7,55,1.5);}
     if(e.type==='boss')this.shake=.6;
   }
-  syncInstances(mesh,items,kind,t){const d=this.dummy;mesh.count=Math.min(items.length,mesh.instanceMatrix.count);for(let i=0;i<mesh.count;i++){const b=items[i];d.position.set(b.x,kind==='shot'?.8:kind==='enemy'?.7:.45+Math.sin(t*3+i)*.12);d.rotation.set(0,kind==='shot'?Math.atan2(b.dx,b.dz):t+i,0);if(kind==='shot')d.scale.set(.11,.11,.8);else if(kind==='enemy')d.scale.setScalar(.2);else d.scale.setScalar(b.heal?.33:.22);d.updateMatrix();mesh.setMatrixAt(i,d.matrix);}mesh.instanceMatrix.needsUpdate=true;}
+  syncInstances(mesh,items,kind,t){const d=this.dummy;mesh.count=Math.min(items.length,mesh.instanceMatrix.count);for(let i=0;i<mesh.count;i++){const b=items[i];d.position.set(b.x,kind==='shot'?.8:kind==='enemy'?.7:.55+Math.sin(t*3+i)*.12);d.rotation.set(0,kind==='shot'?Math.atan2(b.dx,b.dz):t+i,0);if(kind==='shot')d.scale.set(.11,.11,.8);else if(kind==='enemy')d.scale.setScalar(.22);else d.scale.setScalar(b.heal?.46:.35);d.updateMatrix();mesh.setMatrixAt(i,d.matrix);}mesh.instanceMatrix.needsUpdate=true;}
   render(dt,run,mode='menu',input={x:0,z:0}){
     this.time+=dt;const t=this.time,playing=mode==='playing',p=run?.player;
     const cx=p?p.x*(innerWidth/innerHeight<.8?.92:.38):4,cz=p?p.z*.3:0;
     const shake=this.reduced?0:this.shake;this.shake=Math.max(0,this.shake-dt*2);
     const position=new T.Vector3(cx+(Math.random()-.5)*shake,36,cz+29+(Math.random()-.5)*shake);
-    this.camera.position.lerp(position,Math.min(1,dt*3));this.camera.lookAt(cx,0,cz);
+    this.camera.position.lerp(position,Math.min(1,dt*3));
+    // Translate the camera without yawing the arena away from joystick directions.
+    this.camera.lookAt(this.camera.position.x,0,this.camera.position.z-29);
     this.attract.visible=!p;
     if(!p){this.player.position.set(10,0,2);this.player.rotation.y=-.55+Math.sin(t*.3)*.25;}
     else{
       this.player.position.set(p.x,0,p.z);let target=null,best=Infinity;for(const e of run.enemies){const d=Math.hypot(e.x-p.x,e.z-p.z);if(d<best){best=d;target=e;}}
       const angle=target?Math.atan2(target.x-p.x,target.z-p.z):Math.atan2(input.x,input.z);if(target||input.x||input.z){let delta=angle-this.player.rotation.y;delta=Math.atan2(Math.sin(delta),Math.cos(delta));this.player.rotation.y+=delta*Math.min(1,dt*15);}
-      this.player.visible=p.invuln<=0||p.dashTime>0||Math.floor(t*18)%2===0;
+      // Keep the controlled character visible; a shield marks temporary immunity.
+      this.player.visible=true;this.shield.visible=p.invuln>0;this.shield.position.set(p.x,.12,p.z);this.shield.scale.setScalar(1.12+(this.reduced?0:Math.sin(t*8)*.08));
       const move=Math.hypot(input.x,input.z)>.05;this.playerLegs.forEach((leg,i)=>leg.rotation.x=move?Math.sin(t*17+i*Math.PI)*.45:0);
       if(playing&&p.dashTime>0)this.burst(p.x,p.z,0x70fbe7,2,.3);
       const ids=new Set(run.enemies.map(e=>e.id));for(const [id,m]of this.enemyMeshes)if(!ids.has(id)){this.scene.remove(m);this.enemyMeshes.delete(id);}
@@ -144,5 +150,5 @@ export class World {
     this.traffic.forEach((m,i)=>{m.position.x+=(i%2?1:-1)*dt*8;if(Math.abs(m.position.x)>80)m.position.x*=-1;});
     this.postMat.uniforms.time.value=this.reduced?0:t;this.renderer.setRenderTarget(this.target);this.renderer.render(this.scene,this.camera);this.renderer.setRenderTarget(null);this.renderer.render(this.postScene,this.postCamera);
   }
-  reset(){for(const m of this.enemyMeshes.values())this.scene.remove(m);this.enemyMeshes.clear();for(const m of [...this.orbits,...this.drones,...this.pulses.map(p=>p.mesh)])this.scene.remove(m);this.orbits=[];this.drones=[];this.pulses=[];this.particleData=[];for(const m of [this.bulletMesh,this.hostileMesh,this.dropMesh,this.healMesh])m.count=0;this.player.visible=true;this.extraction.visible=false;}
+  reset(){for(const m of this.enemyMeshes.values())this.scene.remove(m);this.enemyMeshes.clear();for(const m of [...this.orbits,...this.drones,...this.pulses.map(p=>p.mesh)])this.scene.remove(m);this.orbits=[];this.drones=[];this.pulses=[];this.particleData=[];for(const m of [this.bulletMesh,this.hostileMesh,this.dropMesh,this.healMesh])m.count=0;this.player.visible=true;this.shield.visible=false;this.extraction.visible=false;}
 }

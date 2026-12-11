@@ -14,7 +14,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="assets/rubik-hebrew.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/key-art.jpg" as="image">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261211">
 </head>
 <body>
   <canvas id="world" aria-label="זירת המשחק בתלת־ממד"></canvas>
@@ -22,6 +22,7 @@
   <header class="topbar">
     <a href="https://amitshe.github.io/" class="portal" aria-label="חזרה למגרש המשחקים">מגרש המשחקים <span class="slash">/</span> <b dir="ltr">M/P</b></a>
     <div class="top-actions">
+      <button id="help" class="icon-btn">איך משחקים?</button>
       <button id="sound" class="icon-btn" aria-label="הפעלת צליל" aria-pressed="false">צליל כבוי</button>
       <button id="pause" class="icon-btn" hidden aria-label="השהיית המשחק">השהיה <kbd>Esc</kbd></button>
     </div>
@@ -31,27 +32,31 @@
     <div class="hero">
       <div class="eyebrow" dir="ltr"><span></span> ONE ROOFTOP. ZERO BACKUP.</div>
       <h1 dir="ltr">MIDNIGHT<br><span>PROTOCOL</span><i>פרוטוקול חצות</i></h1>
-      <p class="intro">האבטחה עודכנה. עכשיו היא רוצה להרוג אותך.<br>שלוש דקות עד החילוץ. בהצלחה עם זה.</p>
-      <button id="start" class="primary">מתחילים משמרת <span aria-hidden="true">▶</span></button>
+      <p class="intro">אתם הלוחם הבהיר. הרובוטים הוורודים רודפים אחריכם.<br><strong>כדי לנצח: שורדים 3 דקות ומביסים את הבוס.</strong><br>אתם זזים ומתחמקים — הנשק מכוון ויורה לבד.</p>
+      <button id="start" class="primary">מתחילים עם תרגול קצר</button>
+      <button id="quick-start" class="text-btn quick-start">ישר למשחק</button>
       <div class="best" id="best">שיא אישי: טרם נקבע</div>
     </div>
     <div class="briefing" dir="rtl">
       <span class="eyebrow" dir="ltr">FIELD MANUAL / 03:00</span>
-      <div><b>זזים. שורדים. משתדרגים.</b><p>הירי אוטומטי לאויב הקרוב. אספו את האנרגיה שנשארת ממנו ובחרו שדרוגים.</p></div>
+      <div><b>איך מנצחים?</b><p>שורדים עד שהשעון מגיע לאפס ומביסים את הבוס שמגיע כשנותרו 30 שניות. אספו גבישים סגולים כדי לקבל שדרוגים.</p></div>
       <div class="controls-desktop"><kbd>W A S D</kbd><span>תנועה · גם חצים</span><kbd>Space</kbd><span>זינוק שחומק מנזק</span><kbd>E</kbd><span>פעימת הדף</span></div>
       <div class="controls-touch">גוררים בצד שמאל כדי לנוע. כפתורי זינוק והדף בצד ימין.</div>
-      <p class="warning">ב־02:30 המנהל מגיע. ברור שגם הוא נשאר שעות נוספות.</p>
+      <p class="warning">הירי אוטומטי. זינוק נותן הגנה קצרה; הדף מרחיק אויבים שמקיפים אתכם.</p>
     </div>
     <div class="coordinates" dir="ltr">SECTOR 07 <span>•</span> 23:57 <span>•</span> NO OVERTIME PAY</div>
   </main>
 
   <section id="hud" class="hud" hidden aria-label="מצב המשחק">
     <div class="hud-row">
-      <div class="vitals"><div class="micro">שלמות חליפה <strong id="health-text">100</strong></div><div class="health-track"><div id="health-bar"></div></div></div>
+      <div class="vitals"><div class="micro">חיים <strong id="health-text" dir="ltr">100</strong></div><div class="health-track"><div id="health-bar"></div></div></div>
       <div class="timer-block"><span class="micro" id="phase">חילוץ בעוד</span><strong id="timer" dir="ltr">03:00</strong></div>
       <div class="score-block"><span class="micro">נטרולים</span><strong id="kills">0</strong><span class="level-label" id="level">דרגה 1</span></div>
     </div>
     <div class="xp-track"><div id="xp-bar"></div></div>
+    <div id="objective" class="objective">המטרה: לשרוד 3 דקות ולנצח את הבוס.</div>
+    <div id="xp-text" class="xp-caption">אנרגיה לשדרוג: 0 / 7</div>
+    <div class="field-legend"><span><i class="pink-dot"></i>אויבים</span><span><i class="purple-dot"></i>אנרגיה</span><span><i class="green-dot"></i>חיים</span></div>
     <div id="boss-hud" hidden><span>המנהל · מודל אופטימיזציה אנושי</span><div><i id="boss-bar"></i></div></div>
     <div id="toast" role="status"></div>
     <div id="loadout" class="loadout"></div>
@@ -60,7 +65,10 @@
       <button id="pulse" class="ability"><span class="ability-icon">◎</span><b>הדף</b><small>E</small><i></i></button>
     </div>
     <div id="joystick" aria-hidden="true"><div id="stick"></div></div>
-    <div id="touch-hint">גוררים כאן כדי לנוע</div>
+    <div id="touch-hint">גוררים את העיגול לתנועה</div>
+    <div id="coach" hidden><span id="coach-step"></span><strong id="coach-title"></strong><p id="coach-copy"></p><button id="skip-practice">דלגו למשחק</button></div>
+    <div id="player-marker" class="world-marker">אתם</div>
+    <div id="pickup-marker" class="world-marker pickup-marker" hidden>אספו את הגביש</div>
     <div id="damage-flash" aria-hidden="true"></div>
   </section>
 
@@ -76,8 +84,22 @@
       <button id="home" class="text-btn" hidden>חזרה לתדריך</button>
     </div>
   </section>
+  <section id="guide" class="overlay guide" hidden aria-labelledby="guide-title">
+    <div class="dialog">
+      <h2 id="guide-title">איך משחקים?</h2>
+      <p><strong>המטרה: לשרוד 3 דקות ולהביס את הבוס.</strong><br>הבוס מגיע כשנותרו 30 שניות. אם הזמן נגמר והוא עדיין חי, המשיכו להילחם בו.</p>
+      <ol class="guide-steps">
+        <li><b>זזים ומתחמקים.</b> בטלפון גוררים את עיגול התנועה משמאל. במחשב משתמשים בחצים או WASD.</li>
+        <li><b>הירי אוטומטי.</b> התקרבו לרובוטים, ואז המשיכו לזוז. לא צריך לכוון או ללחוץ כדי לירות.</li>
+        <li><b>אוספים גבישים סגולים.</b> הם ממלאים את מד האנרגיה. בכל דרגה בוחרים שדרוג; הזמן נעצר בזמן הבחירה. גבישים ירוקים מחזירים חיים.</li>
+        <li><b>משתמשים ביכולות.</b> זינוק חומק מנזק. הדף פוגע באויבים קרובים ומרחיק אותם. הכפתורים מציגים מתי אפשר להשתמש שוב.</li>
+      </ol>
+      <button id="guide-close" class="primary">הבנתי, חוזרים</button>
+      <button id="guide-practice" class="text-btn">להתחיל תרגול בטוח</button>
+    </div>
+  </section>
   <div id="loading"><b dir="ltr">M/P</b><span>מתחבר לרשת העירונית…</span></div>
   <div id="fatal" hidden><h2>צריך דפדפן עם תמיכה בתלת־ממד</h2><p>נסו לפתוח בגרסה עדכנית של Chrome או Safari.</p><a href="https://amitshe.github.io/">חזרה למגרש המשחקים</a></div>
-  <script type="module" src="game.js"></script>
+  <script type="module" src="game.js?v=20261211"></script>
 </body>
 </html>

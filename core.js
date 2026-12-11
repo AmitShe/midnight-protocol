@@ -1,4 +1,5 @@
 export const DURATION = 180;
+export const FIRE_RANGE = 12;
 export const BOUNDS = { x: 20, z: 16 };
 export const UPGRADES = [
   { id:'power', icon:'⌁', name:'ויכוח משכנע', text:'עוד 35% נזק לכל ירייה. לפעמים צריך להסביר בקול רם.' },
@@ -15,13 +16,13 @@ export const UPGRADES = [
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Run {
-  constructor({random=Math.random,onEvent=()=>{}}={}) {
-    this.random=random;this.onEvent=onEvent;this.time=0;this.state='playing';this.id=0;
+  constructor({random=Math.random,onEvent=()=>{},practice=false}={}) {
+    this.random=random;this.onEvent=onEvent;this.practice=practice;this.time=0;this.state='playing';this.id=0;
     this.player={x:0,z:2,hp:100,maxHp:100,invuln:1,dashTime:0,dashX:0,dashZ:-1,dashCd:0,pulseCd:0};
     this.enemies=[];this.bullets=[];this.drops=[];this.hostile=[];this.kills=0;this.level=1;this.xp=0;this.xpNeed=7;
     this.upgrades={};this.shotCd=.3;this.droneCd=1;this.spawnCd=1.2;this.bossSpawned=false;this.bossDead=false;this.orbitCd=0;this.damageTaken=0;this.choices=[];
   }
-  emit(type,data={}) {this.onEvent({type,...data});}
+  emit(type,data={}) {this.onEvent({...data,type});}
   tier(id){return this.upgrades[id]||0;}
   get damage(){return 11*(1+.35*this.tier('power'))*(1+.12*this.tier('pierce'));}
   get speed(){return 6.4*(1+.15*this.tier('speed'));}
@@ -49,23 +50,24 @@ export class Run {
     this.enemies.push(e);this.emit('spawn',{enemy:e});return e;
   }
   fire(x,z,damage=this.damage,drone=false) {
-    let target=null,best=Infinity;for(const e of this.enemies){const d=Math.hypot(e.x-x,e.z-z);if(d<best){best=d;target=e;}}
+    let target=null,best=FIRE_RANGE;for(const e of this.enemies){if(e.dead)continue;const d=Math.hypot(e.x-x,e.z-z);if(d<best){best=d;target=e;}}
     if(!target)return false;
     const angle=Math.atan2(target.x-x,target.z-z),count=drone?1:1+this.tier('multi');
-    for(let i=0;i<count;i++){const a=angle+(i-(count-1)/2)*.13;this.bullets.push({id:++this.id,x,z,dx:Math.sin(a)*27,dz:Math.cos(a)*27,life:1.45,damage,pierce:this.tier('pierce'),hits:new Set(),drone});}
+    // Extra shots supplement the aimed shot; even-sized volleys must not lose it.
+    for(let i=0;i<count;i++){const offset=i===0?0:Math.ceil(i/2)*.13*(i%2?1:-1),a=angle+offset;this.bullets.push({id:++this.id,x,z,dx:Math.sin(a)*27,dz:Math.cos(a)*27,life:1.45,damage,pierce:this.tier('pierce'),hits:new Set(),drone});}
     this.emit('shoot',{x,z,angle,drone});return true;
   }
   hit(e,damage) {
     if(e.dead)return;e.hp-=damage;e.hit=.12;
     this.emit('hit',{x:e.x,z:e.z,color:e.type==='boss'?0xff5185:0x65ffe3});
-    if(e.hp<=0){e.dead=true;this.kills++;this.emit('kill',{x:e.x,z:e.z,type:e.type});
+    if(e.hp<=0){e.dead=true;this.kills++;this.emit('kill',{x:e.x,z:e.z,enemyType:e.type});
       if(e.type==='boss'){this.bossDead=true;this.emit('bossDead');for(let i=0;i<15;i++)this.drop(e.x+(this.random()-.5)*5,e.z+(this.random()-.5)*5,2);}
-      else {this.drop(e.x,e.z,e.type==='tank'?3:1);if(this.random()<.045)this.drops.push({id:++this.id,x:e.x,z:e.z,heal:true,value:15});}
+      else {this.drop(e.x,e.z,e.type==='tank'?3:1);if(!this.practice&&this.random()<.045)this.drops.push({id:++this.id,x:e.x,z:e.z,heal:true,value:15});}
     }
   }
   drop(x,z,value){this.drops.push({id:++this.id,x,z,value:value*(1+.15*this.tier('magnet'))});}
   hurt(amount) {
-    const p=this.player;if(p.invuln>0||this.state!=='playing')return;
+    const p=this.player;if(this.practice||p.invuln>0||this.state!=='playing')return;
     p.hp=Math.max(0,p.hp-amount);this.damageTaken+=amount;p.invuln=.8;this.emit('damage',{amount});
     if(p.hp<=0){this.state='lost';this.emit('end',{win:false});}
   }
@@ -93,10 +95,10 @@ export class Run {
     p.x=clamp(p.x+ix*speed*dt,-BOUNDS.x+.75,BOUNDS.x-.75);p.z=clamp(p.z+iz*speed*dt,-BOUNDS.z+.75,BOUNDS.z-.75);
     this.shotCd-=dt;if(this.shotCd<=0){if(this.fire(p.x,p.z))this.shotCd=.42/Math.pow(1.22,this.tier('rapid'));else this.shotCd=.1;}
     if(this.tier('drone')){this.droneCd-=dt;if(this.droneCd<=0){for(let i=0;i<this.tier('drone');i++){const a=this.time*1.6+i*2.4;this.fire(p.x+Math.cos(a)*2,p.z+Math.sin(a)*2,this.damage*.7,true);}this.droneCd=.8;}}
-    this.spawnCd-=dt;if(this.spawnCd<=0&&this.time<180&&this.enemies.length<85){
+    this.spawnCd-=dt;if(!this.practice&&this.spawnCd<=0&&this.time<180&&this.enemies.length<85){
       const r=this.random();this.spawn(this.time>60&&r<.16?'tank':this.time>40&&r<.34?'shooter':this.time>15&&r<.58?'runner':'basic');
       this.spawnCd=Math.max(.24,1.1-this.time*.0048);}
-    if(this.time>=150&&!this.bossSpawned){this.bossSpawned=true;this.spawn('boss');this.emit('boss');}
+    if(!this.practice&&this.time>=150&&!this.bossSpawned){this.bossSpawned=true;this.spawn('boss');this.emit('boss');}
     this.orbitCd-=dt;const doOrbit=this.orbitCd<=0;if(doOrbit)this.orbitCd=.28;
     for(const e of this.enemies){
       if(e.dead)continue;e.age+=dt;e.hit=Math.max(0,e.hit-dt);
@@ -105,6 +107,7 @@ export class Run {
       e.x+=dx/d*e.speed*dt*factor;e.z+=dz/d*e.speed*dt*factor;
       e.x=clamp(e.x,-BOUNDS.x,BOUNDS.x);e.z=clamp(e.z,-BOUNDS.z,BOUNDS.z);
       if(d<e.r+.58)this.hurt(e.damage);
+      if(this.state!=='playing')return;
       if((e.type==='shooter'||e.type==='boss')&&(e.shotCd-=dt)<=0){
         e.shotCd=e.type==='boss'?1.55:2.6;
         if(e.type==='boss'){for(let i=0;i<12;i++){const a=i/12*Math.PI*2+e.age*.2;this.hostile.push({id:++this.id,x:e.x,z:e.z,dx:Math.sin(a)*6,dz:Math.cos(a)*6,life:7});}}
@@ -117,10 +120,10 @@ export class Run {
     const cells=new Map();for(const e of this.enemies){if(e.dead)continue;const cx=Math.floor(e.x/2),cz=Math.floor(e.z/2);for(let x=cx-1;x<=cx+1;x++)for(let z=cz-1;z<=cz+1;z++)for(const o of cells.get(`${x},${z}`)||[]){const dx=e.x-o.x,dz=e.z-o.z,d=Math.hypot(dx,dz),min=(e.r+o.r)*.8;if(d>0&&d<min){const push=(min-d)*.5;e.x+=dx/d*push;e.z+=dz/d*push;o.x-=dx/d*push;o.z-=dz/d*push;}}const key=`${cx},${cz}`;if(!cells.has(key))cells.set(key,[]);cells.get(key).push(e);}
     for(const b of this.bullets){b.life-=dt;const ox=b.x,oz=b.z;b.x+=b.dx*dt;b.z+=b.dz*dt;
       for(const e of this.enemies){if(e.dead||b.hits.has(e.id))continue;const vx=b.x-ox,vz=b.z-oz,t=clamp(((e.x-ox)*vx+(e.z-oz)*vz)/(vx*vx+vz*vz||1),0,1);if(Math.hypot(e.x-ox-vx*t,e.z-oz-vz*t)<e.r+.2){b.hits.add(e.id);this.hit(e,b.damage);if(b.pierce--<=0){b.life=0;break;}}}}
-    for(const b of this.hostile){b.life-=dt;b.x+=b.dx*dt;b.z+=b.dz*dt;if(dist(b,p)<.7){this.hurt(12);b.life=0;}}
+    for(const b of this.hostile){b.life-=dt;b.x+=b.dx*dt;b.z+=b.dz*dt;if(dist(b,p)<.7){this.hurt(12);b.life=0;if(this.state!=='playing')return;}}
     for(const d of this.drops){const dd=dist(d,p),range=3.6*(1+.7*this.tier('magnet'));if(dd<range){d.x+=(p.x-d.x)*Math.min(1,dt*11);d.z+=(p.z-d.z)*Math.min(1,dt*11);}if(dd<.8){if(d.heal){p.hp=Math.min(p.maxHp,p.hp+15);this.emit('heal');}else this.xp+=d.value;d.collected=true;}}
     this.enemies=this.enemies.filter(e=>!e.dead);this.bullets=this.bullets.filter(b=>b.life>0);this.hostile=this.hostile.filter(b=>b.life>0&&Math.abs(b.x)<23&&Math.abs(b.z)<19);this.drops=this.drops.filter(d=>!d.collected);
-    if(this.state==='playing'&&this.xp>=this.xpNeed){this.xp-=this.xpNeed;this.level++;this.xpNeed=Math.round(7+this.level*2.5);this.offerUpgrade();}
-    if(this.state==='playing'&&this.time>=180&&this.bossDead){this.state='won';this.emit('end',{win:true});}
+    if(!this.practice&&this.state==='playing'&&this.time>=180&&this.bossDead){this.state='won';this.emit('end',{win:true});return;}
+    if(!this.practice&&this.state==='playing'&&this.xp>=this.xpNeed){this.xp-=this.xpNeed;this.level++;this.xpNeed=Math.round(7+this.level*2.5);this.offerUpgrade();}
   }
 }
