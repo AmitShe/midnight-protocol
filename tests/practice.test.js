@@ -5,8 +5,8 @@ import {dashDirection} from '../controls.js';
 const advance=(p,n,input={x:0,z:0})=>{for(let i=0;i<n;i++)p.tick(1/60,input);};
 test('practice teaches the real move, shoot, collect, upgrade, dash and pulse actions',()=>{
  const steps=[],p=new Practice({onStep:s=>steps.push(s)});p.begin();advance(p,25,{x:1,z:0});assert.equal(p.step,1);
- advance(p,200);assert.equal(p.step,2);assert.equal(p.run.drops.length,1);
- const d=p.run.drops[0];for(let i=0;i<200&&p.step===2;i++){const x=d.x-p.run.player.x,z=d.z-p.run.player.z,n=Math.hypot(x,z)||1;p.tick(1/60,{x:x/n,z:z/n});}
+ for(let i=0;i<200&&p.step===1;i++)advance(p,1);assert.equal(p.step,2);assert.equal(p.run.drops.length,1);
+ const position={...p.run.player};advance(p,100);assert.equal(p.run.player.x,position.x);assert.equal(p.run.player.z,position.z);
  assert.equal(p.step,3);assert.equal(p.run.state,'upgrade');assert.ok(p.run.choose(p.run.choices[0].id));advance(p,1);assert.equal(p.step,4);
  assert.equal(p.run.dash(1,0),true);advance(p,1);assert.equal(p.step,4,'the pulse lesson should wait for the dash to finish');advance(p,20);assert.equal(p.step,5);
  assert.equal(p.run.pulse(),true);advance(p,1);assert.equal(p.step,6);assert.equal(p.run.state,'complete');assert.deepEqual(steps,[0,1,2,3,4,5,6]);

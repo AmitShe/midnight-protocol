@@ -10,6 +10,7 @@ export class Sound {
   fx(name){
     if(name==='shoot')this.tone(780,.055,'triangle',.08,-500);
     if(name==='kill')this.tone(160,.09,'sawtooth',.035,-100);
+    if(name==='collect')this.tone(880,.07,'sine',.07,330);
     if(name==='damage'){this.tone(70,.21,'sawtooth',.3,-35);this.tone(47,.2,'square',.1);}
     if(name==='dash')this.tone(130,.16,'sawtooth',.07,700);
     if(name==='pulse'){this.tone(180,.6,'sine',.7,-150);this.tone(600,.4,'sawtooth',.06,-500);}

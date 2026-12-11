@@ -14,7 +14,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="assets/rubik-hebrew.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/key-art.jpg" as="image">
-  <link rel="stylesheet" href="style.css?v=20261211">
+  <link rel="stylesheet" href="style.css?v=20261211-2">
 </head>
 <body>
   <canvas id="world" aria-label="זירת המשחק בתלת־ממד"></canvas>
@@ -32,17 +32,17 @@
     <div class="hero">
       <div class="eyebrow" dir="ltr"><span></span> ONE ROOFTOP. ZERO BACKUP.</div>
       <h1 dir="ltr">MIDNIGHT<br><span>PROTOCOL</span><i>פרוטוקול חצות</i></h1>
-      <p class="intro">אתם הלוחם הבהיר. הרובוטים הוורודים רודפים אחריכם.<br><strong>כדי לנצח: שורדים 3 דקות ומביסים את הבוס.</strong><br>אתם זזים ומתחמקים — הנשק מכוון ויורה לבד.</p>
-      <button id="start" class="primary">מתחילים עם תרגול קצר</button>
-      <button id="quick-start" class="text-btn quick-start">ישר למשחק</button>
+      <p class="intro">גררו את העיגול משמאל כדי לזוז ולהתחמק.<br><strong>הירי והאיסוף אוטומטיים. אתם מתרכזים בלשרוד.</strong><br>שורדים 3 דקות ומביסים את הבוס כדי לנצח.</p>
+      <button id="start" class="primary">למשחק</button>
+      <button id="quick-start" class="text-btn quick-start">תרגול קצר — לא חובה</button>
       <div class="best" id="best">שיא אישי: טרם נקבע</div>
     </div>
     <div class="briefing" dir="rtl">
       <span class="eyebrow" dir="ltr">FIELD MANUAL / 03:00</span>
-      <div><b>איך מנצחים?</b><p>שורדים עד שהשעון מגיע לאפס ומביסים את הבוס שמגיע כשנותרו 30 שניות. אספו גבישים סגולים כדי לקבל שדרוגים.</p></div>
+      <div><b>זזים, מתחמקים, בוחרים שדרוג.</b><p>כל רובוט שהובס שולח אליכם אנרגיה סגולה. כשהמד מתמלא בוחרים שדרוג. האיסוף מתבצע לבד, גם מחוץ למסך.</p></div>
       <div class="controls-desktop"><kbd>W A S D</kbd><span>תנועה · גם חצים</span><kbd>Space</kbd><span>זינוק שחומק מנזק</span><kbd>E</kbd><span>פעימת הדף</span></div>
       <div class="controls-touch">גוררים בצד שמאל כדי לנוע. כפתורי זינוק והדף בצד ימין.</div>
-      <p class="warning">הירי אוטומטי. זינוק נותן הגנה קצרה; הדף מרחיק אויבים שמקיפים אתכם.</p>
+      <p class="warning">הבוס מגיע כשנותרו 30 שניות. זינוק והדף הם כלים נוספים שעוזרים לשרוד.</p>
     </div>
     <div class="coordinates" dir="ltr">SECTOR 07 <span>•</span> 23:57 <span>•</span> NO OVERTIME PAY</div>
   </main>
@@ -56,6 +56,8 @@
     <div class="xp-track"><div id="xp-bar"></div></div>
     <div id="objective" class="objective">המטרה: לשרוד 3 דקות ולנצח את הבוס.</div>
     <div id="xp-text" class="xp-caption">אנרגיה לשדרוג: 0 / 7</div>
+    <div id="energy-track" role="progressbar" aria-label="אנרגיה לשדרוג הבא" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"><div id="energy-fill"></div></div>
+    <div id="collect-feedback" role="status" aria-live="polite"></div>
     <div class="field-legend"><span><i class="pink-dot"></i>אויבים</span><span><i class="purple-dot"></i>אנרגיה</span><span><i class="green-dot"></i>חיים</span></div>
     <div id="boss-hud" hidden><span>המנהל · מודל אופטימיזציה אנושי</span><div><i id="boss-bar"></i></div></div>
     <div id="toast" role="status"></div>
@@ -68,7 +70,7 @@
     <div id="touch-hint">גוררים את העיגול לתנועה</div>
     <div id="coach" hidden><span id="coach-step"></span><strong id="coach-title"></strong><p id="coach-copy"></p><button id="skip-practice">דלגו למשחק</button></div>
     <div id="player-marker" class="world-marker">אתם</div>
-    <div id="pickup-marker" class="world-marker pickup-marker" hidden>אספו את הגביש</div>
+    <div id="pickup-marker" class="world-marker pickup-marker" hidden>נאסף אוטומטית</div>
     <div id="damage-flash" aria-hidden="true"></div>
   </section>
 
@@ -91,7 +93,7 @@
       <ol class="guide-steps">
         <li><b>זזים ומתחמקים.</b> בטלפון גוררים את עיגול התנועה משמאל. במחשב משתמשים בחצים או WASD.</li>
         <li><b>הירי אוטומטי.</b> התקרבו לרובוטים, ואז המשיכו לזוז. לא צריך לכוון או ללחוץ כדי לירות.</li>
-        <li><b>אוספים גבישים סגולים.</b> הם ממלאים את מד האנרגיה. בכל דרגה בוחרים שדרוג; הזמן נעצר בזמן הבחירה. גבישים ירוקים מחזירים חיים.</li>
+        <li><b>האנרגיה נאספת אוטומטית.</b> סגולים עפים מהאויבים אליכם וממלאים את מד השדרוג. כשהמד מלא המשחק עוצר לבחירת שדרוג. גם גבישים ירוקים מגיעים לבד ומחזירים חיים.</li>
         <li><b>משתמשים ביכולות.</b> זינוק חומק מנזק. הדף פוגע באויבים קרובים ומרחיק אותם. הכפתורים מציגים מתי אפשר להשתמש שוב.</li>
       </ol>
       <button id="guide-close" class="primary">הבנתי, חוזרים</button>
@@ -100,6 +102,6 @@
   </section>
   <div id="loading"><b dir="ltr">M/P</b><span>מתחבר לרשת העירונית…</span></div>
   <div id="fatal" hidden><h2>צריך דפדפן עם תמיכה בתלת־ממד</h2><p>נסו לפתוח בגרסה עדכנית של Chrome או Safari.</p><a href="https://amitshe.github.io/">חזרה למגרש המשחקים</a></div>
-  <script type="module" src="game.js?v=20261211"></script>
+  <script type="module" src="game.js?v=20261211-2"></script>
 </body>
 </html>

@@ -1,12 +1,12 @@
-import {Run,UPGRADES,DURATION} from './core.js?v=20261211';
-import {Practice,LESSONS} from './practice.js?v=20261211';
-import {movement,dashDirection} from './controls.js?v=20261211';
-import {World} from './world.js?v=20261211';
-import {Sound} from './audio.js';
+import {Run,UPGRADES,DURATION} from './core.js?v=20261211-2';
+import {Practice,LESSONS} from './practice.js?v=20261211-2';
+import {movement,dashDirection} from './controls.js?v=20261211-2';
+import {World} from './world.js?v=20261211-2';
+import {Sound} from './audio.js?v=20261211-2';
 const $=id=>document.getElementById(id);
 const touch=()=>matchMedia('(pointer:coarse)').matches;
 const sound=new Sound();
-let world,run=null,practice=null,mode='menu',last=0,toastLeft=0,flashLeft=0,uiClock=0,warningStage=0,guideReturn=null;
+let world,run=null,practice=null,mode='menu',last=0,toastLeft=0,flashLeft=0,uiClock=0,warningStage=0,guideReturn=null,collectLeft=0;
 const keys=new Set();
 let joy=null,input={x:0,z:0},lastDirection={x:0,z:-1};
 let best={score:0,kills:0,win:false},soundPref=true;
@@ -40,12 +40,17 @@ function overlay(tag,title,copy){
 function onEvent(e){
   world.event(e);
   if(['shoot','kill','damage','dash','pulse','upgrade','chosen','heal','boss'].includes(e.type))sound.fx(e.type);
+  if(e.type==='collect'){
+    if(e.kind==='energy')sound.fx('collect');
+    $('collect-feedback').textContent=e.kind==='energy'?`+${Number(e.value.toFixed(1))} אנרגיה · נאספה אוטומטית`:'+15 חיים · נאספו אוטומטית';
+    $('collect-feedback').style.opacity='1';$('energy-track').classList.add('collected');collectLeft=1.4;updateHud();
+  }
   if(e.type==='damage'){$('damage-flash').style.opacity='1';flashLeft=.18;}
   if(e.type==='boss'){sound.danger=true;toast('הבוס הגיע! המשיכו לזוז — הירי עליו אוטומטי.',5);}
   if(e.type==='bossDead'){toast('הבוס הובס. עכשיו שרדו עד שהספירה תסתיים.',5);sound.fx('upgrade');}
   if(e.type==='upgrade'){
     mode='upgrade';
-    overlay(`דרגה ${run.level}`,'בחרו שדרוג אחד','המשחק מושהה בזמן הבחירה. לאחריה חוזרים לזוז ולאסוף אנרגיה.');
+    overlay(`דרגה ${run.level}`,'בחרו שדרוג אחד','מד האנרגיה התמלא. בחרו שדרוג אחד — המשחק ממתין לכם.');
     e.choices.forEach((u,i)=>{
       const b=document.createElement('button');b.className='upgrade';
       b.innerHTML=`<span class="upgrade-index">${i+1} / דרגה ${run.tier(u.id)+1}</span><span class="symbol" aria-hidden="true">${u.icon}</span><strong>${u.name}</strong><p>${u.text}</p>`;
@@ -70,7 +75,7 @@ function prepare(){
   $('menu').hidden=true;$('overlay').hidden=true;$('guide').hidden=true;guideReturn=null;
   $('hud').hidden=false;$('pause').hidden=false;$('boss-hud').hidden=true;$('loadout').replaceChildren();$('pause').textContent='השהיה';
   $('damage-flash').style.opacity='0';flashLeft=0;$('toast').style.opacity='0';toastLeft=0;
-  $('touch-hint').hidden=false;last=performance.now();
+  $('touch-hint').hidden=false;collectLeft=0;$('collect-feedback').style.opacity='0';$('energy-track').classList.remove('collected');last=performance.now();
   if(soundPref&&!sound.enabled)sound.toggle().then(soundLabel).catch(()=>{});
   document.activeElement?.blur();
 }
@@ -78,25 +83,25 @@ function startLive(){
   practice=null;prepare();run=new Run({onEvent});$('coach').hidden=true;$('pickup-marker').hidden=true;
   // The first opponent enters in front of the player, where it is visible on a phone.
   const first=run.spawn('basic');first.x=0;first.z=-8;run.spawnCd=2.5;
-  toast('אתם הדמות הבהירה. זוזו, אספו סגולים — הירי אוטומטי.',5);updateHud();
+  toast('זוזו והתחמקו. הירי והאיסוף אוטומטיים.',5);updateHud();
 }
 function practiceStep(step){
   if(step===6){
     mode='practice-done';$('coach').hidden=true;$('pickup-marker').hidden=true;
-    overlay('התרגול הושלם','מוכנים למשמרת','זזים ומתחמקים, אוספים סגולים ומשתדרגים. כדי לנצח שורדים 3 דקות ומביסים את הבוס. הירי נשאר אוטומטי.');
+    overlay('התרגול הושלם','מוכנים למשמרת','זזים ומתחמקים. הירי והאיסוף אוטומטיים. כשהמד מתמלא בוחרים שדרוג. שורדים 3 דקות ומביסים את הבוס כדי לנצח.');
     $('restart').textContent='למשחק האמיתי';$('restart').hidden=false;$('home').hidden=false;$('restart').focus();return;
   }
   const lesson=LESSONS[step];$('coach').hidden=false;$('coach-step').textContent=`תרגול ${step+1} מתוך ${LESSONS.length}`;
   $('coach-title').textContent=lesson.title;$('coach-copy').textContent=!touch()&&lesson.desktop?lesson.desktop:lesson.copy;
   $('pickup-marker').hidden=step!==1&&step!==2;
-  $('pickup-marker').textContent=step===1?'אויב — הירי אוטומטי':'אספו את הגביש';
+  $('pickup-marker').textContent=step===1?'אויב — הירי אוטומטי':'נאסף אוטומטית';
   $('pickup-marker').classList.toggle('enemy-marker',step===1);updateHud();
 }
 function startPractice(){
   prepare();practice=new Practice({onEvent,onStep:practiceStep});run=practice.run;practice.begin();updateHud();
 }
-$('start').addEventListener('click',startPractice);
-$('quick-start').addEventListener('click',startLive);
+$('start').addEventListener('click',startLive);
+$('quick-start').addEventListener('click',startPractice);
 $('skip-practice').addEventListener('click',startLive);
 $('restart').addEventListener('click',startLive);
 function pause(){
@@ -129,7 +134,7 @@ $('guide-practice').addEventListener('click',startPractice);
 function finish(win){
   mode=win?'won':'lost';clearInput();const score=run.kills*100+Math.floor(run.time)*10+(win?5000:0),record=score>best.score;
   if(record){best={score,kills:run.kills,win};try{localStorage.setItem('midnight-best',JSON.stringify(best));}catch{}}
-  const lines=win?'החילוץ הגיע. שרדתם 3 דקות והבסתם את הבוס!':run.time<35?'החיים נגמרו. נסו להמשיך לזוז, לאסוף גבישים סגולים ולהפעיל הדף כשאויבים קרובים.':run.time<150?'החיים נגמרו לפני החילוץ. גבישים ירוקים מחזירים חיים; סגולים נותנים שדרוגים. השתמשו בזינוק כדי לצאת מסכנה.':'הייתם קרובים. כדי לנצח צריך גם לשרוד עד סוף הספירה וגם להביס את הבוס. זוזו בין הקליעים והשתמשו בהדף לפינוי שטח.';
+  const lines=win?'החילוץ הגיע. שרדתם 3 דקות והבסתם את הבוס!':run.time<35?'החיים נגמרו. זוזו כדי להתחמק. הירי והאנרגיה אוטומטיים; ההדף עוזר כשאויבים קרובים.':run.time<150?'החיים נגמרו לפני החילוץ. ההתקדמות והאיסוף אוטומטיים. נסו שילוב שדרוגים אחר והשתמשו בזינוק כדי לצאת מסכנה.':'הייתם קרובים. כדי לנצח צריך גם לשרוד עד סוף הספירה וגם להביס את הבוס. זוזו בין הקליעים והשתמשו בהדף לפינוי שטח.';
   overlay(win?'חילוץ הושלם':'החיים נגמרו',win?'ניצחתם!':'ננסה שוב?',lines+(record?' שיא אישי חדש.':''));
   $('result-stats').innerHTML=`<div><b>${score.toLocaleString('he-IL')}</b><span>נקודות</span></div><div><b>${run.kills}</b><span>נטרולים</span></div><div><b dir="ltr">${formatTime(Math.floor(run.time))}</b><span>זמן הישרדות</span></div>`;
   $('restart').textContent='משחק חדש';$('restart').hidden=false;$('home').hidden=false;$('pause').hidden=true;
@@ -142,7 +147,8 @@ function updateHud(){
   $('health-text').textContent=`${Math.ceil(p.hp)} / ${p.maxHp}`;$('health-bar').style.width=`${p.hp/p.maxHp*100}%`;$('health-bar').style.background=p.hp<30?'#ff5185':'#70fbe7';
   $('timer').textContent=practice?'תרגול':formatTime(DURATION-run.time);$('kills').textContent=run.kills;$('level').textContent=`דרגה ${run.level}`;
   $('xp-bar').style.width=`${Math.min(100,run.xp/run.xpNeed*100)}%`;
-  $('xp-text').innerHTML=practice?'תרגול בטוח — אין סכנת מוות':`אנרגיה לשדרוג הבא: <bdi dir="ltr">${Math.floor(run.xp)} / ${run.xpNeed}</bdi>`;
+  $('xp-text').innerHTML=`לשדרוג הבא: <bdi dir="ltr">${Math.floor(run.xp)} / ${run.xpNeed}</bdi> · איסוף אוטומטי`;
+  $('energy-fill').style.width=`${Math.min(100,run.xp/run.xpNeed*100)}%`;$('energy-track').setAttribute('aria-valuenow',String(Math.floor(run.xp)));$('energy-track').setAttribute('aria-valuemax',String(run.xpNeed));
   $('phase').textContent=practice?'לומדים לשחק':run.time>=180?'הביסו את הבוס':'זמן לחילוץ';
   $('objective').textContent=practice?'המטרה במשחק: לשרוד 3 דקות ולנצח את הבוס.':run.bossDead?'הבוס הובס — שרדו עד סוף הספירה.':run.time>=180?'הספירה הסתיימה — הביסו את הבוס כדי לנצח.':run.bossSpawned?'הבוס הגיע — זוזו והביסו אותו בירי האוטומטי.':'המטרה: לשרוד 3 דקות ולנצח את הבוס.';
   const boss=run.enemies.find(e=>e.type==='boss'&&!e.dead);$('boss-hud').hidden=!boss;
@@ -207,12 +213,13 @@ function frame(now){
     }
     if(!practice){
       if(warningStage===0&&run.time>40){toast('רובוטים יורים מצטרפים. התחמקו מהקליעים הוורודים.');warningStage++;}
-      if(warningStage===1&&run.time>100){toast('אספו סגולים לשדרוגים. ירוקים מחזירים חיים.');warningStage++;}
+      if(warningStage===1&&run.time>100){toast('האנרגיה נאספת לבד. כשהמד מלא, בוחרים שדרוג.');warningStage++;}
       if(warningStage===2&&run.time>145){toast('הבוס מגיע בעוד רגע. צריך להביס אותו כדי לנצח.');warningStage++;}
     }
   }
   sound.tick(dt,mode==='playing');
   if(toastLeft>0){toastLeft-=dt;if(toastLeft<=0)$('toast').style.opacity='0';}
+  if(collectLeft>0){collectLeft-=dt;if(collectLeft<=0){$('collect-feedback').style.opacity='0';$('energy-track').classList.remove('collected');}}
   if(flashLeft>0){flashLeft-=dt;if(flashLeft<=0)$('damage-flash').style.opacity='0';}
   uiClock+=dt;if(uiClock>.08){updateHud();uiClock=0;}
   if(mode!=='menu'){world.render(Math.min(dt,.05),run,mode,input);positionMarkers();}

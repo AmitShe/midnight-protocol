@@ -8,7 +8,7 @@ export const UPGRADES = [
   { id:'orbit', icon:'◉', name:'מרחב אישי', text:'להב אנרגיה מסתובב מסביבך ופוגע בכל מי שמתקרב. כל בחירה מוסיפה להב.' },
   { id:'speed', icon:'»', name:'יציאת חירום', text:'עוד 15% מהירות תנועה וזינוק שנטען מהר יותר.' },
   { id:'repair', icon:'✚', name:'ימי מחלה', text:'תיקון של 40 נקודות, עוד 20 לשלמות המרבית והתחדשות אטית קבועה.' },
-  { id:'magnet', icon:'⊕', name:'שואב אבק ארגוני', text:'טווח איסוף האנרגיה גדל ב־70%. עוד 15% אנרגיה מכל אויב.' },
+  { id:'magnet', icon:'⊕', name:'שואב אבק ארגוני', text:'עוד 15% אנרגיה מכל אויב ואיסוף אוטומטי מהיר ב־25%.' },
   { id:'pulse', icon:'◎', name:'פגישה שהתבטלה', text:'ההדף חזק ב־60%, מגיע רחוק יותר ונטען מהר יותר.' },
   { id:'drone', icon:'◇', name:'המתמחה', text:'רחפן מלווה שיורה באויבים. לא צריך לשלם לו, הוא קוד.' },
   { id:'pierce', icon:'↯', name:'חוצה מחלקות', text:'כל קליע חודר אויב נוסף וגורם עוד 12% נזק.' }
@@ -121,7 +121,16 @@ export class Run {
     for(const b of this.bullets){b.life-=dt;const ox=b.x,oz=b.z;b.x+=b.dx*dt;b.z+=b.dz*dt;
       for(const e of this.enemies){if(e.dead||b.hits.has(e.id))continue;const vx=b.x-ox,vz=b.z-oz,t=clamp(((e.x-ox)*vx+(e.z-oz)*vz)/(vx*vx+vz*vz||1),0,1);if(Math.hypot(e.x-ox-vx*t,e.z-oz-vz*t)<e.r+.2){b.hits.add(e.id);this.hit(e,b.damage);if(b.pierce--<=0){b.life=0;break;}}}}
     for(const b of this.hostile){b.life-=dt;b.x+=b.dx*dt;b.z+=b.dz*dt;if(dist(b,p)<.7){this.hurt(12);b.life=0;if(this.state!=='playing')return;}}
-    for(const d of this.drops){const dd=dist(d,p),range=3.6*(1+.7*this.tier('magnet'));if(dd<range){d.x+=(p.x-d.x)*Math.min(1,dt*11);d.z+=(p.z-d.z)*Math.min(1,dt*11);}if(dd<.8){if(d.heal){p.hp=Math.min(p.maxHp,p.hp+15);this.emit('heal');}else this.xp+=d.value;d.collected=true;}}
+    // Phone viewports can hide the enemy's death position. Rewards always return
+    // to the player, so an offscreen kill cannot strand progression offscreen.
+    for(const d of this.drops){
+      d.age=(d.age||0)+dt;
+      if(d.age>.22){const pull=Math.min(1,dt*8*(1+.25*this.tier('magnet')));d.x+=(p.x-d.x)*pull;d.z+=(p.z-d.z)*pull;}
+      if(dist(d,p)<.8){
+        if(d.heal){p.hp=Math.min(p.maxHp,p.hp+15);this.emit('heal');}else this.xp+=d.value;
+        d.collected=true;this.emit('collect',{kind:d.heal?'health':'energy',value:d.heal?15:d.value,x:p.x,z:p.z});
+      }
+    }
     this.enemies=this.enemies.filter(e=>!e.dead);this.bullets=this.bullets.filter(b=>b.life>0);this.hostile=this.hostile.filter(b=>b.life>0&&Math.abs(b.x)<23&&Math.abs(b.z)<19);this.drops=this.drops.filter(d=>!d.collected);
     if(!this.practice&&this.state==='playing'&&this.time>=180&&this.bossDead){this.state='won';this.emit('end',{win:true});return;}
     if(!this.practice&&this.state==='playing'&&this.xp>=this.xpNeed){this.xp-=this.xpNeed;this.level++;this.xpNeed=Math.round(7+this.level*2.5);this.offerUpgrade();}

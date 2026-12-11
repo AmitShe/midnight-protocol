@@ -35,3 +35,7 @@
 @media(max-width:700px){.vitals{width:91px}.hud-row{min-height:61px}.field-legend{font-size:13px}.timer-block .micro{font-size:12px}}
 @media(max-height:650px) and (max-width:700px){#coach{bottom:150px;padding:10px 13px}#coach-title{font-size:16px}#coach-copy{font-size:13px;line-height:1.5}#coach-step{margin-bottom:5px}#toast{top:auto;bottom:155px;font-size:12px;padding:7px 10px}.field-legend{font-size:12px}.objective{font-size:12px}}
 .enemy-marker{background:#ff8cb2;color:#250916}.enemy-marker:after{border-top-color:#ff8cb2}
+/* Progress is automatic and visible; there is no precision pickup task. */
+.field-legend{display:none}#energy-track{position:absolute;left:50%;top:140px;transform:translateX(-50%);width:210px;height:8px;background:#25334d;border:1px solid #bb96ff65;border-radius:8px;overflow:hidden}#energy-fill{height:100%;width:0;background:#c396ff;box-shadow:0 0 14px #ba8aff;transition:width .2s}#energy-track.collected{border-color:#ebd7ff;box-shadow:0 0 17px #ba8aff88}#collect-feedback{position:absolute;left:50%;top:161px;transform:translateX(-50%);font-size:13px;white-space:nowrap;color:#e4cbff;background:#10182cda;border-radius:5px;padding:5px 9px;opacity:0;transition:opacity .2s}#toast{top:220px}
+@media(max-width:700px){#energy-track{top:145px;width:210px;height:9px}#collect-feedback{top:165px;font-size:13px}#toast{top:auto;bottom:165px}#boss-hud{top:198px}.xp-caption{font-size:13px}.intro strong{font-size:15px}}
+#collect-feedback{transition:opacity .08s}

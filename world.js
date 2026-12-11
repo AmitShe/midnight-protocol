@@ -112,6 +112,7 @@ export class World {
   resize(){const w=innerWidth,h=innerHeight;this.renderer.setSize(w,h);const a=w/h,half=a<.8?19:16;this.camera.left=-half*a;this.camera.right=half*a;this.camera.top=half;this.camera.bottom=-half;this.camera.updateProjectionMatrix();this.target.setSize(Math.round(w*this.renderer.getPixelRatio()),Math.round(h*this.renderer.getPixelRatio()));this.postMat.uniforms.resolution.value.set(this.target.width,this.target.height);}
   project(x,z,y=0){const point=new T.Vector3(x,y,z).project(this.camera);return {x:(point.x+1)*innerWidth/2,y:(1-point.y)*innerHeight/2};}
   event(e){
+    if(e.type==='collect')this.burst(e.x,e.z,e.kind==='health'?0x65ff98:0xba8aff,7,.3);
     if(e.type==='kill'){this.burst(e.x,e.z,e.enemyType==='tank'?0xffb35d:0xff5185,e.enemyType==='boss'?100:20,e.enemyType==='boss'?2:1);this.shake=Math.max(this.shake,e.enemyType==='boss'?.8:.07);}
     if(e.type==='hit')this.burst(e.x,e.z,e.color,3,.5);
     if(e.type==='dash')this.burst(e.x,e.z,0x70fbe7,25,.65);
